@@ -1,0 +1,15 @@
+# Third-party notice
+
+This package derives its settings-scope and local-HTTP patterns from:
+
+- dsh-dafeiyu — https://github.com/QCYTSN/dsh-dafeiyu — MIT License,
+  Copyright (c) 2026 QCYTSN.
+
+Reused with modifications:
+
+- `src/settings-scope.js` — dual-path Host settings registration.
+- `src/local-http.js` — loopback request admission and JSON responses.
+
+The original session-event reducer, status copy, mascot artwork, animation
+frames, native helpers and sound assets are not included. The floating window
+in this package is an independent WPF window written for this plugin.

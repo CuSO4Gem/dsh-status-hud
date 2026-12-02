@@ -1,0 +1,9 @@
+- insert:
+    - id: dsh-status-hud
+      name: dsh-status-hud
+      config:
+        enabled: true
+        showWindow: true
+        alwaysOnTop: true
+        theme: auto
+        position: top-right

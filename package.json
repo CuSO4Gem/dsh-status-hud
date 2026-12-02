@@ -1,0 +1,59 @@
+{
+  "name": "dsh-status-hud",
+  "version": "0.2.4",
+  "description": "DSH 会话悬浮窗：独立于 DSH 界面的桌面小窗，列出进行中的会话与完成但未查看的会话。",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "lib/client.js",
+    "lib/hud-window.ps1",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "check:ps1": "node --check scripts/ensure-bom.mjs",
+    "prepack": "node scripts/ensure-bom.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.18.4"
+  },
+  "bundleDependencies": [
+    "@deepseek-ai/schemastery"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "session",
+    "floating-window",
+    "hud"
+  ],
+  "author": "zornlink",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CuSO4Gem/dsh-status-hud.git"
+  },
+  "homepage": "https://github.com/CuSO4Gem/dsh-status-hud#readme",
+  "bugs": {
+    "url": "https://github.com/CuSO4Gem/dsh-status-hud/issues"
+  },
+  "license": "MIT"
+}
