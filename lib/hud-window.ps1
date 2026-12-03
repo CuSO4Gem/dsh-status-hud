@@ -328,7 +328,7 @@ public class HudWin32 {
   public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
   [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr lParam);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -341,6 +341,31 @@ public class HudWin32 {
   [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+  // True when a *visible ordinary* window covers part of this one. Walking the
+  // z-order is required: the window immediately above is usually an invisible
+  // topmost helper (Default IME, MSCTFIME UI, a monitor tool), which says nothing
+  // about whether the card is actually covered.
+  public static bool IsBuried(IntPtr hWnd) {
+    RECT own;
+    if (!GetWindowRect(hWnd, out own)) return false;
+    IntPtr prev = GetWindow(hWnd, 3);
+    int guard = 0;
+    while (prev != IntPtr.Zero && guard++ < 200) {
+      if (IsWindowVisible(prev)) {
+        long ex = (long)GetWindowLongPtr(prev, -20);
+        if ((ex & 0x8) == 0) {
+          RECT r;
+          if (GetWindowRect(prev, out r)) {
+            bool overlap = !(r.Right <= own.Left || r.Left >= own.Right || r.Bottom <= own.Top || r.Top >= own.Bottom);
+            if (overlap) return true;
+          }
+        }
+      }
+      prev = GetWindow(prev, 3);
+    }
+    return false;
+  }
 
   // A no-activate HUD never owns the foreground, so plain SetForegroundWindow is
   // not guaranteed to raise DSH after a click; attaching to the foreground input
@@ -478,23 +503,21 @@ function Ensure-Topmost {
     $hwnd = [System.Windows.Interop.WindowInteropHelper]::new($Window).Handle
     if ($hwnd -eq [IntPtr]::Zero) { return }
     $ex = [int64][HudWin32]::GetWindowLongPtr($hwnd, -20)
-    $needsRaise = ($ex -band 0x8) -eq 0
+    $bitLost = ($ex -band 0x8) -eq 0
+    $needsRaise = $bitLost
     if (-not $needsRaise) {
-      # The bit can survive while the z-order does not: an ordinary window
-      # sitting right above a window that claims to be topmost is the other
-      # shape of the same failure.
-      $above = [HudWin32]::GetWindow($hwnd, 3)
-      if ($above -ne [IntPtr]::Zero) {
-        $aboveEx = [int64][HudWin32]::GetWindowLongPtr($above, -20)
-        $needsRaise = ($aboveEx -band 0x8) -eq 0
-      }
+      # The bit can survive while the z-order does not: an ordinary window may be
+      # covering the card even though it still claims to be topmost.
+      $needsRaise = [HudWin32]::IsBuried($hwnd)
     }
     if (-not $needsRaise) { return }
     [void][HudWin32]::SetWindowPos($hwnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0010)
     $now = Get-Date
     if ($null -eq $script:TopmostWarnedAt -or ($now - $script:TopmostWarnedAt).TotalMinutes -ge 5) {
       $script:TopmostWarnedAt = $now
-      Write-Log 'topmost re-asserted (the card had slipped below an ordinary window)'
+      $reason = 'WS_EX_TOPMOST was cleared'
+      if (-not $bitLost) { $reason = 'a visible window covered the card' }
+      Write-Log ('topmost re-asserted (' + $reason + ')')
     }
   } catch {
     Write-Log ('ensure topmost failed: ' + $_.Exception.Message)
