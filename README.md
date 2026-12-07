@@ -21,8 +21,7 @@
 - 默认右上角出现，拖标题区移动，位置自动记住（换显示器、改分辨率后会自动拉回屏内）；
 - 「始终置顶」可关；
 - 「—」收成一个 52×52 的小圆点，点圆点任意位置展开；
-- 「↻」（右上角）重新加载 DSH 页面：新装或刚更新的插件、改过的代码刷新后才会生效，窗口本身不关闭、不重启；
-- 「×」（右上角）关闭悬浮窗并保持关闭（拔掉外接显示器后卡片卡住时的应急手段）；重开在插件设置卡里点「打开窗口」，不会自己冒出来；
+- 「↻」（右上角，唯一的按钮）：重新启动悬浮窗 + 刷新 DSH 页面。显示器插拔后卡片卡住、或刚更新过插件，点它一次即可；
 - **左键点一行**：在 DSH 中打开该会话；
 - **右键点「已完成，待查看」的行**：直接清掉它的未读小绿点，不切换当前会话；
 - 点击悬浮窗不会把键盘焦点抢走（窗口不激活）；左键打开会话时 DSH 才会切到前台，且不会改变它原来的最大化状态；
@@ -44,7 +43,7 @@ npm install
 npm pack
 
 # 装进 desktop profile
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.9.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.10.tgz
 ```
 
 然后在 DSH 的「设置 → 插件」里启用 `dsh-status-hud`（等价于在 profile 的 `cordis.patch.yml` 里插入）：
@@ -97,9 +96,9 @@ dsh plugin --profile desktop add ./dsh-status-hud-0.2.9.tgz
 git clone git@github.com:CuSO4Gem/dsh-status-hud.git
 cd dsh-status-hud
 npm install
-npm pack                                  # 产出 dsh-status-hud-0.2.9.tgz
+npm pack                                  # 产出 dsh-status-hud-0.2.10.tgz
 node test/client-reminder.cjs            # 后台完成提醒的行为测试（stub 服务，无需 DSH）
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.9.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.10.tgz
 ```
 
 改了代码要重新 `npm pack` 再安装，profile 里指向的是 tgz。

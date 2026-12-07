@@ -182,11 +182,8 @@ $xaml = @'
           <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" ToolTip="收起成小圆点">
             <TextBlock Text="—" FontSize="13" Margin="0,-3,0,0"/>
           </Button>
-          <Button x:Name="ReloadButton" Style="{StaticResource IconButton}" ToolTip="重新加载 DSH 页面（刷新后新装的插件、改过的代码才会生效）">
+          <Button x:Name="ReloadButton" Style="{StaticResource IconButton}" ToolTip="重新启动悬浮窗并刷新 DSH 页面（显示器变化后卡住、或刚更新过插件时点这个）">
             <TextBlock Text="&#x21BB;" FontSize="14" Margin="0,-1,0,0" FontFamily="Segoe UI Symbol"/>
-          </Button>
-          <Button x:Name="CloseButton" Style="{StaticResource IconButton}" ToolTip="关闭悬浮窗（拔掉显示器后卡住时用它，重开在插件设置卡）">
-            <TextBlock Text="×" FontSize="15" Margin="0,-2,0,0"/>
           </Button>
         </StackPanel>
       </Grid>
@@ -249,7 +246,6 @@ $CountBadge = $Window.FindName('CountBadge')
 $CountText = $Window.FindName('CountText')
 $CollapseButton = $Window.FindName('CollapseButton')
 $ReloadButton = $Window.FindName('ReloadButton')
-$CloseButton = $Window.FindName('CloseButton')
 $ListScroll = $Window.FindName('ListScroll')
 $RowsPanel = $Window.FindName('RowsPanel')
 $EmptyPanel = $Window.FindName('EmptyPanel')
@@ -296,7 +292,6 @@ function Set-Palette([string]$Mode) {
   $CountText.Foreground = Brush $script:Palette.BadgeText
   $CollapseButton.Foreground = Brush $script:Palette.Button
   $ReloadButton.Foreground = Brush $script:Palette.Button
-  $CloseButton.Foreground = Brush $script:Palette.Button
   $EmptyTitle.Foreground = Brush $script:Palette.Title
   $EmptyHint.Foreground = Brush $script:Palette.Muted
 }
@@ -776,7 +771,6 @@ function Set-Collapsed([bool]$Value) {
     $CountBadge.Visibility = 'Collapsed'
     $CollapseButton.Visibility = 'Collapsed'
     $ReloadButton.Visibility = 'Collapsed'
-    $CloseButton.Visibility = 'Collapsed'
     $ListScroll.Visibility = 'Collapsed'
     $EmptyPanel.Visibility = 'Collapsed'
     [System.Windows.Controls.Grid]::SetColumnSpan($HeaderDot, 3)
@@ -795,7 +789,6 @@ function Set-Collapsed([bool]$Value) {
     $CountBadge.Visibility = 'Visible'
     $CollapseButton.Visibility = 'Visible'
     $ReloadButton.Visibility = 'Visible'
-    $CloseButton.Visibility = 'Visible'
     [System.Windows.Controls.Grid]::SetColumnSpan($HeaderDot, 1)
     $HeaderDot.HorizontalAlignment = 'Center'
     $HeaderDot.Width = 9
@@ -936,38 +929,30 @@ $Header.Add_MouseLeftButtonUp({
   }
 })
 $CollapseButton.Add_Click({ try { Set-Collapsed $true } catch {} })
+# One button, two jobs: restart the floating window (the escape hatch when a
+# monitor change leaves the card stuck) and reload the DSH page, which is what
+# makes a newly installed or updated plugin take effect.
 $ReloadButton.Add_Click({
+  $pageReloaded = $false
   try {
-    # Reloading the DSH page is what actually applies a new or updated plugin.
-    $body = '{"action":"reload"}'
     $result = Invoke-RestMethod -Uri "$script:BaseUrl/plugins/dsh-status-hud/reload" -Method Post `
-      -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 4
-    Write-Log ('reload requested: listeners=' + [string]$result.listeners)
-    $message = '正在重新加载…'
-    if ([int]$result.listeners -le 0) { $message = 'DSH 页面未连接' }
-    Show-TemporaryTitle $message
+      -ContentType 'application/json; charset=utf-8' -Body '{"action":"reload"}' -TimeoutSec 4
+    $pageReloaded = [int]$result.listeners -gt 0
+    Write-Log ('reload button: page listeners=' + [string]$result.listeners)
   } catch {
-    Write-Log ('reload failed: ' + $_.Exception.Message)
-    try { Show-TemporaryTitle '请重启 DSH 生效' } catch {}
+    Write-Log ('reload button: page reload unavailable: ' + $_.Exception.Message)
   }
-})
-# Closing must go through the host: a plain close looks like an unexpected exit,
-# and the supervisor would bring the window straight back. "hide" records
-# showWindow = false, so it stays closed until the settings card opens it again.
-# This is the escape hatch when a monitor change leaves the card unusable.
-$CloseButton.Add_Click({
+  try { Show-TemporaryTitle '正在重新启动…' } catch {}
   try {
-    $body = '{"action":"hide"}'
+    # The host stops this process and starts a fresh window, which re-applies the
+    # saved position and pulls the card back onto the current monitors.
     Invoke-RestMethod -Uri "$script:BaseUrl/plugins/dsh-status-hud/window" -Method Post `
-      -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 4 | Out-Null
-    Write-Log 'close requested: window hidden by the user'
+      -ContentType 'application/json; charset=utf-8' -Body '{"action":"restart"}' -TimeoutSec 4 | Out-Null
+    Write-Log 'reload button: window restart requested'
   } catch {
-    Write-Log ('close request failed: ' + $_.Exception.Message)
+    Write-Log ('reload button: window restart failed: ' + $_.Exception.Message)
   }
-  try {
-    Save-Position
-    $Window.Close()
-  } catch {}
+  if (-not $pageReloaded) { try { Show-TemporaryTitle '请重启 DSH 生效' } catch {} }
 })
 
 # A saved position may point outside the current monitor layout; bring the
