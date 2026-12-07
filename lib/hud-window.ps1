@@ -182,8 +182,8 @@ $xaml = @'
           <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" ToolTip="收起成小圆点">
             <TextBlock Text="—" FontSize="13" Margin="0,-3,0,0"/>
           </Button>
-          <Button x:Name="CloseButton" Style="{StaticResource IconButton}" ToolTip="关闭悬浮窗">
-            <TextBlock Text="×" FontSize="15" Margin="0,-2,0,0"/>
+          <Button x:Name="ReloadButton" Style="{StaticResource IconButton}" ToolTip="重新加载 DSH 页面（刷新后新装的插件、改过的代码才会生效）">
+            <TextBlock Text="&#x21BB;" FontSize="14" Margin="0,-1,0,0" FontFamily="Segoe UI Symbol"/>
           </Button>
         </StackPanel>
       </Grid>
@@ -245,7 +245,7 @@ $HeaderTitle = $Window.FindName('HeaderTitle')
 $CountBadge = $Window.FindName('CountBadge')
 $CountText = $Window.FindName('CountText')
 $CollapseButton = $Window.FindName('CollapseButton')
-$CloseButton = $Window.FindName('CloseButton')
+$ReloadButton = $Window.FindName('ReloadButton')
 $ListScroll = $Window.FindName('ListScroll')
 $RowsPanel = $Window.FindName('RowsPanel')
 $EmptyPanel = $Window.FindName('EmptyPanel')
@@ -291,7 +291,7 @@ function Set-Palette([string]$Mode) {
   $CountBadge.Background = Brush $script:Palette.BadgeBg
   $CountText.Foreground = Brush $script:Palette.BadgeText
   $CollapseButton.Foreground = Brush $script:Palette.Button
-  $CloseButton.Foreground = Brush $script:Palette.Button
+  $ReloadButton.Foreground = Brush $script:Palette.Button
   $EmptyTitle.Foreground = Brush $script:Palette.Title
   $EmptyHint.Foreground = Brush $script:Palette.Muted
 }
@@ -675,6 +675,24 @@ function New-Row($Session) {
   return $border
 }
 
+# Short feedback in the header, used by the reload button; the title falls back
+# to its normal label on its own.
+function Show-TemporaryTitle([string]$Message) {
+  try {
+    if ($null -ne $script:BannerTimer) { $script:BannerTimer.Stop() }
+    $script:BannerTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:BannerTimer.Interval = [TimeSpan]::FromMilliseconds(1800)
+    $script:BannerTimer.Add_Tick({
+      try {
+        $script:BannerTimer.Stop()
+        if (-not $script:Collapsed) { $HeaderTitle.Text = '会话' }
+      } catch {}
+    })
+    $script:HeaderTitle.Text = $Message
+    $script:BannerTimer.Start()
+  } catch {}
+}
+
 function Set-HeaderDot([int]$Active, [int]$Unread) {
   if ($Active -gt 0) { $HeaderDot.Fill = Brush $script:Palette.Run }
   elseif ($Unread -gt 0) { $HeaderDot.Fill = Brush $script:Palette.Done }
@@ -752,7 +770,7 @@ function Set-Collapsed([bool]$Value) {
     $HeaderTitle.Visibility = 'Collapsed'
     $CountBadge.Visibility = 'Collapsed'
     $CollapseButton.Visibility = 'Collapsed'
-    $CloseButton.Visibility = 'Collapsed'
+    $ReloadButton.Visibility = 'Collapsed'
     $ListScroll.Visibility = 'Collapsed'
     $EmptyPanel.Visibility = 'Collapsed'
     [System.Windows.Controls.Grid]::SetColumnSpan($HeaderDot, 3)
@@ -770,7 +788,7 @@ function Set-Collapsed([bool]$Value) {
     $HeaderTitle.Visibility = 'Visible'
     $CountBadge.Visibility = 'Visible'
     $CollapseButton.Visibility = 'Visible'
-    $CloseButton.Visibility = 'Visible'
+    $ReloadButton.Visibility = 'Visible'
     [System.Windows.Controls.Grid]::SetColumnSpan($HeaderDot, 1)
     $HeaderDot.HorizontalAlignment = 'Center'
     $HeaderDot.Width = 9
@@ -911,11 +929,22 @@ $Header.Add_MouseLeftButtonUp({
   }
 })
 $CollapseButton.Add_Click({ try { Set-Collapsed $true } catch {} })
-$CloseButton.Add_Click({
+$ReloadButton.Add_Click({
   try {
-    Save-Position
-    $Window.Close()
-  } catch {}
+    # The window no longer closes: reloading the DSH page is what actually
+    # applies a new or updated plugin, and a closed window would just come back
+    # through the host's supervisor.
+    $body = '{"action":"reload"}'
+    $result = Invoke-RestMethod -Uri "$script:BaseUrl/plugins/dsh-status-hud/reload" -Method Post `
+      -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 4
+    Write-Log ('reload requested: listeners=' + [string]$result.listeners)
+    $message = '正在重新加载…'
+    if ([int]$result.listeners -le 0) { $message = 'DSH 页面未连接' }
+    Show-TemporaryTitle $message
+  } catch {
+    Write-Log ('reload failed: ' + $_.Exception.Message)
+    try { Show-TemporaryTitle '请重启 DSH 生效' } catch {}
+  }
 })
 
 # A saved position may point outside the current monitor layout; bring the

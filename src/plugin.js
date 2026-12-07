@@ -32,6 +32,7 @@ export const STATE_ENDPOINT = '/plugins/dsh-status-hud/state'
 export const SNAPSHOT_ENDPOINT = '/plugins/dsh-status-hud/snapshot'
 export const OPEN_ENDPOINT = '/plugins/dsh-status-hud/open'
 export const DISMISS_ENDPOINT = '/plugins/dsh-status-hud/dismiss'
+export const RELOAD_ENDPOINT = '/plugins/dsh-status-hud/reload'
 export const WINDOW_ENDPOINT = '/plugins/dsh-status-hud/window'
 
 export const Config = Schema.object({
@@ -249,6 +250,24 @@ export function createDismissHandler(stream) {
   }
 }
 
+// The window's top-right button reloads the DSH page: that is what applies a
+// freshly installed or updated plugin half, which otherwise needs a full DSH
+// restart. The window process itself stays up (the host restarts it anyway).
+export function createReloadHandler(stream) {
+  return (req, res) => {
+    if (!isLocalRequest(req)) {
+      jsonResponse(res, 403, { error: 'local access only' })
+      return
+    }
+    if (req.method !== 'POST') {
+      jsonResponse(res, 405, { error: 'method not allowed' })
+      return
+    }
+    stream.broadcast({ kind: 'reload', timestamp: Date.now() })
+    jsonResponse(res, 200, { ok: true, listeners: stream.clientCount })
+  }
+}
+
 export function createWindowHandler(settings, manager) {
   return async (req, res) => {
     if (!isLocalRequest(req)) {
@@ -461,6 +480,7 @@ function mountHud(ctx, config, logger) {
         [SNAPSHOT_ENDPOINT, createSnapshotHandler(store)],
         [OPEN_ENDPOINT, createOpenHandler(stream)],
         [DISMISS_ENDPOINT, createDismissHandler(stream)],
+        [RELOAD_ENDPOINT, createReloadHandler(stream)],
         [WINDOW_ENDPOINT, createWindowHandler(settings, manager)],
       ]
       for (const [path, handler] of routes) {

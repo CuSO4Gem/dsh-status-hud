@@ -1,6 +1,6 @@
 {
   "name": "dsh-status-hud",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "DSH 会话悬浮窗：独立于 DSH 界面的桌面小窗，列出进行中的会话与完成但未查看的会话。",
   "type": "module",
   "main": "src/index.js",
