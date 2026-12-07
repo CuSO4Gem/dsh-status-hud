@@ -17,7 +17,7 @@ export function emptySnapshot() {
   return {
     sessions: [],
     counts: { active: 0, unread: 0, total: 0 },
-    capabilities: { dismiss: false },
+    capabilities: { dismiss: false, backgroundReminder: false },
     updatedAt: 0,
   }
 }
@@ -26,7 +26,7 @@ export function emptySnapshot() {
 // unread-reminder store, so right-clicking a finished row can clear the green
 // dot without opening the session.
 function normalizeCapabilities(input) {
-  return { dismiss: input?.dismiss === true }
+  return { dismiss: input?.dismiss === true, backgroundReminder: input?.backgroundReminder === true }
 }
 
 export function normalizeSnapshot(input) {
