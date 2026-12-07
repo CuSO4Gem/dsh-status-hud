@@ -96,6 +96,7 @@ git clone git@github.com:CuSO4Gem/dsh-status-hud.git
 cd dsh-status-hud
 npm install
 npm pack                                  # 产出 dsh-status-hud-0.2.6.tgz
+node test/client-reminder.cjs            # 后台完成提醒的行为测试（stub 服务，无需 DSH）
 dsh plugin --profile desktop add ./dsh-status-hud-0.2.6.tgz
 ```
 
