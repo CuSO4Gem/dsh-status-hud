@@ -92,12 +92,22 @@ async function scenario(name, fn) {
   console.log('after background completion:', afterBackground.map((r) => `${r.id}:${r.state}`).join(', '))
   console.log('a kept as done:', afterBackground.some((r) => r.id === 'a' && r.state === 'done'))
 
-  // The user comes back and that session is on screen: the reminder goes away.
+  // The user switches back to DSH, where that session is on screen. The
+  // reminder must survive: merely returning to the window is not "read".
   focused = true
   rows.a.retainedBy.mainView = 1
   await wait(1800)
-  const afterFocus = lastRows()
-  console.log('after refocus with session on screen:', afterFocus.map((r) => `${r.id}:${r.state}`).join(', '))
+  const afterRefocus = lastRows()
+  console.log('after refocus with session on screen:', afterRefocus.map((r) => `${r.id}:${r.state}`).join(', '))
+  console.log('a still done after refocus:', afterRefocus.some((r) => r.id === 'a' && r.state === 'done'))
+
+  // Switching to another session (the finished one leaves the main view) is the
+  // user moving on: now the reminder goes away.
+  rows.a.retainedBy.mainView = 0
+  await wait(1800)
+  const afterSwitch = lastRows()
+  console.log('after switching to another session:', afterSwitch.map((r) => `${r.id}:${r.state}`).join(', '))
+  console.log('a cleared after switching away:', !afterSwitch.some((r) => r.id === 'a'))
 
   // A second completion while focused is not a reminder (DSH handles it).
   statusMap.set('b', { running: false, completionUnread: true })

@@ -28,7 +28,7 @@
 - 列表超过 8 行后滚动，右侧是细滚动条，底部一行渐隐提示还有内容；
 - 每 0.9 秒同步一次；DSH 退出约 10 秒后窗口自行关闭；
 - 窗口进程意外退出会自动重启（最多 6 次，间隔 2/4/8/16/30 秒），会话式、长时间使用不会「自己不见了」。
-- DSH 不在前台时完成的会话，即使当时正好开着（DSH 默认可视为已读），也会留在列表里等你处理：在 HUD 里点开或右键标记已读才会消失（0.2.6 起；Web 版按标签页焦点判断，行为一致）。
+- DSH 不在前台时完成的会话，即使当时正好开着（DSH 默认可视为已读），也会留在列表里等你处理：回到 DSH 只是把窗口切到前台，不算已读；真正切到别的会话、在 HUD 里点开它，或右键标记已读，才会消失（0.2.6 起；Web 版按标签页焦点判断，行为一致）。
 
 | 浅色 | 收起 | 长列表 |
 | :---: | :---: | :---: |
@@ -42,7 +42,7 @@ npm install
 npm pack
 
 # 装进 desktop profile
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.6.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.7.tgz
 ```
 
 然后在 DSH 的「设置 → 插件」里启用 `dsh-status-hud`（等价于在 profile 的 `cordis.patch.yml` 里插入）：
@@ -95,9 +95,9 @@ dsh plugin --profile desktop add ./dsh-status-hud-0.2.6.tgz
 git clone git@github.com:CuSO4Gem/dsh-status-hud.git
 cd dsh-status-hud
 npm install
-npm pack                                  # 产出 dsh-status-hud-0.2.6.tgz
+npm pack                                  # 产出 dsh-status-hud-0.2.7.tgz
 node test/client-reminder.cjs            # 后台完成提醒的行为测试（stub 服务，无需 DSH）
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.6.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.7.tgz
 ```
 
 改了代码要重新 `npm pack` 再安装，profile 里指向的是 tgz。
