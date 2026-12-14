@@ -43,7 +43,7 @@ npm install
 npm pack
 
 # 装进 desktop profile
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.12.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.13.tgz
 ```
 
 然后在 DSH 的「设置 → 插件」里启用 `dsh-status-hud`（等价于在 profile 的 `cordis.patch.yml` 里插入）：
@@ -96,9 +96,9 @@ dsh plugin --profile desktop add ./dsh-status-hud-0.2.12.tgz
 git clone git@github.com:CuSO4Gem/dsh-status-hud.git
 cd dsh-status-hud
 npm install
-npm pack                                  # 产出 dsh-status-hud-0.2.12.tgz
+npm pack                                  # 产出 dsh-status-hud-0.2.13.tgz
 node test/client-reminder.cjs            # 后台完成提醒的行为测试（stub 服务，无需 DSH）
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.12.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.13.tgz
 ```
 
 改了代码要重新 `npm pack` 再安装，profile 里指向的是 tgz。
