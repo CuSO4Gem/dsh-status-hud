@@ -745,6 +745,10 @@ function Update-List($State) {
   $RowsPanel.Children.Clear()
   $script:RowMeta = @{}
   if ($total -le 0) {
+    # A failed poll may have left a diagnostic in the empty state; a successful
+    # one restores the normal wording.
+    $EmptyTitle.Text = '暂无进行中的会话'
+    $EmptyHint.Text = '有新任务时，这里会自动出现'
     $ListScroll.Visibility = 'Collapsed'
     $EmptyPanel.Visibility = 'Visible'
   } else {
@@ -853,12 +857,32 @@ function Update-Connection([bool]$Connected) {
   }
 }
 
+function Set-StatusMessage([string]$Title, [string]$Hint) {
+  try {
+    $EmptyTitle.Text = $Title
+    $EmptyHint.Text = $Hint
+    $ListScroll.Visibility = 'Collapsed'
+    $EmptyPanel.Visibility = 'Visible'
+  } catch {}
+}
+
 function Invoke-Poll {
   try {
     $url = "$script:BaseUrl/plugins/dsh-status-hud/state?t=" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     $state = Invoke-RestMethod -Uri $url -Method Get -TimeoutSec 4 -ErrorAction Stop
     $script:Failures = 0
   } catch {
+    $status = 0
+    try { if ($null -ne $_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode } } catch {}
+    if ($status -eq 401 -or $status -eq 403) {
+      # The host is up but refuses the request (DSH 0.3 authenticates its HTTP
+      # routes). Say so instead of flashing a card that closes after ~10 s; the
+      # window stays so a restart of DSH resolves it without hunting for it.
+      $script:Failures = 0
+      Update-Connection $false
+      Set-StatusMessage 'DSH 拒绝了请求（401）' '插件已更新但 Host 还是旧代码：请重启 DSH'
+      return
+    }
     $script:Failures++
     if ($script:Failures -eq 1) { Write-Log ('poll failed: ' + $_.Exception.Message) }
     if ($script:Failures -ge 12) {
