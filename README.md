@@ -43,7 +43,7 @@ npm install
 npm pack
 
 # 装进 desktop profile
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.13.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.14.tgz
 ```
 
 然后在 DSH 的「设置 → 插件」里启用 `dsh-status-hud`（等价于在 profile 的 `cordis.patch.yml` 里插入）：
@@ -96,9 +96,9 @@ dsh plugin --profile desktop add ./dsh-status-hud-0.2.13.tgz
 git clone git@github.com:CuSO4Gem/dsh-status-hud.git
 cd dsh-status-hud
 npm install
-npm pack                                  # 产出 dsh-status-hud-0.2.13.tgz
+npm pack                                  # 产出 dsh-status-hud-0.2.14.tgz
 node test/client-reminder.cjs            # 后台完成提醒的行为测试（stub 服务，无需 DSH）
-dsh plugin --profile desktop add ./dsh-status-hud-0.2.13.tgz
+dsh plugin --profile desktop add ./dsh-status-hud-0.2.14.tgz
 ```
 
 改了代码要重新 `npm pack` 再安装，profile 里指向的是 tgz。
@@ -123,6 +123,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File lib\hud-window.ps1 
 - 窗口「自己不见了」：0.2.3 起进程意外退出会被 Host 自动重启（DSH 日志里会出现 `悬浮窗意外退出…秒后重启`），连续失败 6 次才停手；停手后在设置卡里点「打开窗口」即可再试；
 - 窗口还在、却看不见：0.2.4/0.2.5 起每约 4.5 秒自检置顶状态：会被隐藏的顶层辅助窗口（输入法、硬件监视器之类）骗过去，0.2.5 改成沿 z 序整条链往上找，只要有可见的普通窗口压住卡片就重新置顶，日志写 `topmost re-asserted`（同一分钟内只记一次）；
 - 崩溃现场：`window.log` 里出现 `dispatcher exception:` / `unhandled exception:` 说明是异常退出，`process exiting` 说明进程被外部结束（例如 DSH 重启或插件重载）；
+- DSH 0.3 的客户端服务要按名字声明 inject（例如 `uiSession.sessionStatus`），否则读取服务属性会抛 `cannot get property ... without inject`；0.2.14 已按 0.3 声明。
 - DSH 0.3 起 Web 服务器的路由默认要求登录身份，独立进程的悬浮窗没有 Peer；本插件把自己的路由声明为 `anonymous`，仍由 `isLocalRequest` 只放行回环与本机桥接请求（0.2.11 起）。升级 DSH 后如果悬浮窗起不来、日志里是 `poll failed: (401)`，装 0.2.11 并重启一次 DSH 即可。- 改过 `lib/hud-window.ps1` 再打包：`npm pack` 会自动补回 UTF-8 BOM。PowerShell 5.1 读无 BOM 的脚本会按 ANSI 解码，中文全变乱码、窗口直接起不来。
 
 ## 许可
