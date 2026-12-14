@@ -1,5 +1,9 @@
 export function isLocalRequest(req) {
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)) return false
+  // DSH 0.3 carries the Web UI's own fetch over an in-process bridge: those
+  // requests have no socket at all. Only loopback listeners exist for this
+  // plugin, so a socket-less request comes from inside this process.
+  const remote = req.socket?.remoteAddress
+  if (remote !== undefined && !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote)) return false
   if (req.headers?.host) {
     try {
       const host = new URL(`http://${req.headers.host}`)

@@ -485,7 +485,10 @@ function mountHud(ctx, config, logger) {
       ]
       for (const [path, handler] of routes) {
         httpCtx.effect(
-          () => server.register({ kind: 'exact', path, handler }),
+          // DSH 0.3 authenticates HTTP routes by default; the floating window is a
+          // separate native process without a Peer, so these loopback-only routes
+          // declare anonymous access and keep guarding themselves in isLocalRequest.
+          () => server.register({ kind: 'exact', path, handler, auth: 'anonymous' }),
           `dsh-status-hud: ${path}`,
         )
       }
